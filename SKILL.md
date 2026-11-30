@@ -70,6 +70,7 @@ node gen_cover.mjs --from-text article.md --out covers/my-cover.png
 #   各候选用不同版式:   --diverse-layouts           # 配合 --variants>1
 # IP 角色参考图融合:    --ip-image a.png,b.png      # 走 edits 让角色按参考图自然融合（隐含开角色，仅 openai）
 # 感悟语域（无文字图）: --essay                     # 强制 register=感悟，纯情绪意象
+# 无封面标题（全幅图）: --no-title                  # 不画主标题、走全幅图，但保留文章具象画面（允许道具真实数字与可选 subtitle）
 # 先看构图不出图:       --wireframe                 # 出 HTML 版式线框确认构图 + 锁定提示词，再出图
 # 关中文标题质检:       --no-qa  /  --qa-retries N  # 默认开：糊字/错字自动重出（情绪/感悟无标题时自动跳过）
 # 高清版（~¥0.24/张）:  --size 2400x1024 --quality medium

@@ -108,7 +108,7 @@
 
 ### 版式 playbook（必须选一个，不要自创）
 
-横幅构图就这几种稳的，按内容选。**先看语域**：情绪 / 感悟图上不渲染标题，只能用「全幅图」——若仍选带标题区的 pattern，那 1/3 会变成没东西的空洞（实测 10 张情绪封面全是一侧大片空白）；代码会把这种 layout 打回重出。
+横幅构图就这几种稳的，按内容选。**先看语域与无标题开关**：情绪 / 感悟语域，或调用方显式指定「无封面标题（`--no-title`）」时，图上不渲染主标题，只能用「全幅图」——若仍选带标题区的 pattern，那 1/3 会变成没东西的空洞（实测 10 张情绪封面全是一侧大片空白）；代码会把这种 layout 打回重出。
 
 | pattern | 标题位置 | 焦点物 | 何时用 |
 |---|---|---|---|
@@ -117,7 +117,7 @@
 | **字压图** | 跨中部、压在场景低对比区上 | 满幅 | 场景有大片可安全放字的安静区域 |
 | **上图下字** | 底部整条 | 上方整条 | 焦点物很宽、横向铺开时 |
 | **上字下图** | 顶部整条 | 下方整条 | 标题要先声夺人时 |
-| **全幅图** | **无**（`title` 写 `null`） | 主体组团占画面中部（约中间 60%），左右都有内容 | **情绪 / 感悟语域专用且必用**；信息语域禁用 |
+| **全幅图** | **无**（`title` 写 `null`） | 主体组团占画面中部（约中间 60%），左右都有内容 | **情绪 / 感悟语域必用；或开启 `--no-title` 时必用**（此时信息语域也走全幅图）；常规带标题信息语域禁用 |
 
 ### 信息密度（density）
 
@@ -253,9 +253,15 @@ Universal rules that hold for EVERY brand:
 CRITICAL: the image must read the way the brand system describes — the dominant
 surface carries the mood, the signature color is a disciplined accent, not the volume.
 
-TEXT IN IMAGE (depends on register):
-- register = 信息: main title "{title_text}" — Chinese, in the brand's title typeface
+TEXT IN IMAGE (depends on register and --no-title):
+- register = 信息（且未开启 --no-title）: main title "{title_text}" — Chinese, in the brand's title typeface
   (see 字体规范), large and dominant (≥40% of visual weight).
+- 开启 --no-title（无封面标题）: render NO main title / headline / slogan typography on the cover
+  — the cover is a full-bleed visual illustration (pattern = 全幅图). Keep the article's concrete
+  visual metaphor/objects intact (do NOT degrade an 信息 article into an abstract mood painting);
+  natural in-scene numbers/labels on physical props from the article (e.g. gauge readings, tags,
+  still strictly real data) are allowed, and corner small text "{subtitle_text}" is rendered only
+  if explicitly provided.
 - register = 情绪 OR 感悟: render NO title text on the cover — the image is PURE ATMOSPHERE.
   A slogan stamped on a mood image looks cheap; the title lives outside the cover
   (as the article headline in the feed). Do NOT draw the title; at most a tiny quiet
@@ -302,11 +308,11 @@ CHARACTER 段：
   "参考图被原样贴上去"。（实测：165 个历史 CHARACTER 段里 75% 写了手臂动作，
   只有 22% 写了身体姿态；带姿态的那些角色才真的换了动作。）
   从这类词里挑一个明确的写进去：
-  `sitting on the ground / crouching / kneeling / leaning over the {物体} /
-   lying on its side / climbing onto / bending forward / seen from the side (profile) /
-   seen from behind / seated with legs stretched out`
+  `perched on the edge of {物体} / leaning over {物体} / tilted forward /
+   lying on its side / climbing onto / bending sideways / hopping mid-step /
+   peeking over {物体} / seen from the side (profile) / seen from behind`
   并说明**身体朝向**（面向画面左/右、四分之三侧、背对观众）与**站位关系**
-  （在物体的左侧/后方/上方，坐在下方边缘…）。
+  （在物体的左侧/后方/上方，坐在下方边缘…）。若 IP 四肢是简笔细线，**只写大开大合的简笔互动**（指着、推、靠着、举/捧块状物、挥手），**不写**跪姿、压脚掌或捏镊子/拨微钮等精细手指动作（会诱发图像模型画出拟人粗腿和五指）。
 - 表情按文章调性选（curious / surprised / amused / focused 等）
 - 套用 brand_system「不能有的元素（角色启用时）」里列出的 character-specific NEGATIVE
 

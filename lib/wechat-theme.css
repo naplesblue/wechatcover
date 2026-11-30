@@ -4,16 +4,17 @@
  * 移植自 doocs/md default 主题，配色改为本项目品牌（深海蓝 #1B4965 + 砖橘 #E07A5F）。
  * 所有值固定（微信不支持 var()），经 juice 内联后可直接粘进公众号编辑器。
  *
- * 水平缩进只留一层：由最外层 section 的 padding 承担（见 wechat_render.mjs 内联），
+ * 水平缩进只留一层：由最外层 .wx-root 容器的 padding 承担，
  * 子块 margin 水平一律 0，避免「section 8px + 元素 8px」双层内缩。
  */
 
-section {
+.wx-root {
   font-family: -apple-system-font, BlinkMacSystemFont, Helvetica Neue, PingFang SC, Hiragino Sans GB, Microsoft YaHei UI, Microsoft YaHei, Arial, sans-serif;
   font-size: 17px;
   line-height: 1.75;
   text-align: left;
   color: #333;
+  padding: 0 8px;
 }
 
 p {
@@ -58,48 +59,44 @@ h4, h5, h6 {
 
 blockquote {
   border-left: 4px solid #1B4965;
-  padding: 1px 0 1px 12px;
+  padding: 10px 14px;
   margin: 1em 0;
   background: #FAF3DD;
   color: #5a5750;
   font-size: 0.95em;
+  border-radius: 0 6px 6px 0;
 }
 
 blockquote p {
-  margin: 0.5em 0;
+  margin: 0.4em 0;
   color: #5a5750;
 }
 
-ol {
-  margin: 1em 0;
-  padding-left: 28px;
-  list-style-type: decimal;
-  color: #333;
+blockquote p:first-child {
+  margin-top: 0;
 }
 
-ol li {
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.wx-callout p {
   margin: 0.4em 0;
-  padding-left: 4px;
-  color: #333;
+  color: #4a4a4a;
 }
 
-ul {
-  margin: 1em 0;
-  padding-left: 28px;
-  list-style-type: disc;
-  color: #333;
+.wx-callout p:last-child {
+  margin-bottom: 0;
 }
 
-ul li {
-  margin: 0.4em 0;
-  padding-left: 4px;
-  color: #333;
-}
+/* 列表（ul/ol/li）和分割线（hr）均由 wechat_render.mjs 直接渲染为扁平 <section> */
 
 p.footnotes {
   margin: 0.5em 0;
   font-size: 80%;
-  color: #333;
+  color: #666;
+  line-height: 1.6;
+  word-break: break-all;
 }
 
 figure {
@@ -111,14 +108,7 @@ figcaption, .md-figcaption {
   text-align: center;
   color: #888;
   font-size: 0.8em;
-}
-
-hr {
-  border-style: solid;
-  border-width: 1px 0 0;
-  border-color: #e0d9c8;
-  height: 0;
-  margin: 1em 0;
+  margin-top: 0.4em;
 }
 
 code {
@@ -135,23 +125,30 @@ pre {
   border-radius: 8px;
   background: #f6f4ec;
   overflow-x: auto;
+  max-width: 100%;
 }
 
 pre code {
   display: block;
   padding: 0.8em 1em;
-  overflow-x: auto;
   color: #2b2a26;
   background: none;
   font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
+  word-break: normal;
   word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 em {
   font-style: italic;
   font-size: inherit;
+}
+
+s, del {
+  color: #888;
+  text-decoration: line-through;
 }
 
 a {
@@ -168,7 +165,7 @@ strong {
 
 table {
   border-collapse: collapse;
-  margin: 1em 0;
+  margin: 0;
   width: 100%;
   color: #333;
 }
@@ -180,23 +177,28 @@ thead {
 
 th {
   border: 1px solid #dfdfdf;
-  padding: 0.4em 0.8em;
+  padding: 0.45em 0.6em;
   color: #333;
-  word-break: keep-all;
   background: #FAF3DD;
-  font-size: 0.95em;
+  font-size: 0.88em;
+  line-height: 1.5;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 td {
   border: 1px solid #dfdfdf;
-  padding: 0.4em 0.8em;
+  padding: 0.45em 0.6em;
   color: #333;
-  word-break: keep-all;
-  font-size: 0.95em;
+  font-size: 0.88em;
+  line-height: 1.5;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 img {
   max-width: 100%;
+  height: auto;
   border-radius: 6px;
   margin: 0.5em auto;
   display: block;

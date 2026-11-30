@@ -116,6 +116,7 @@ npm start              # 然后打开 http://localhost:8787（等同 node server
 - 没配 key 时点出图会弹窗提醒（缺哪个提示哪个）。key 可在页面「设置」里填——即时生效、存本机浏览器、覆盖 `.env`
 - ⚠️ **`.env` 只在 server 启动时读一次**：改了 `.env` 里的 key 要**重启 server** 才生效（或直接用页面「设置」填 key，免重启）。同理改了 `server.mjs` / `lib/` 也要重启（改 `index.html`、`gen_cover.mjs` 不用——前者每次请求重读、后者每次新起子进程）
 - **感悟模式**勾选框：无文字纯情绪意象图，散文/随笔适用（等同命令行 `--essay`）
+- **封面不写标题**勾选框：保留文章具体论点与具象画面、仅去掉封面主标题走全幅图（允许画面道具带真实数字与可选角落小字，等同命令行 `--no-title`）
 - **带 IP 角色**开关：仅当 `private/ip/` 放了参考图时出现，勾选后选参考图、自动锁定 OpenAI 后端（IP 参考图融合仅 OpenAI 支持，见「IP 角色（进阶）」）
 - 风格下拉**自动扫描** `presets/`（及本地 `private/`）目录——新增预设文件后刷新页面即出现，无需改代码
 
@@ -134,6 +135,8 @@ npm start              # 然后打开 http://localhost:8787（等同 node server
 | `--provider openai\|qwen` | `openai` | 出图后端（也可 `IMAGE_PROVIDER`）。`qwen`=通义千问 Qwen-Image（中文渲染强），需 `DASHSCOPE_API_KEY`（国内可支付宝充值）|
 | `--variants N` | `1` | 一次出 N 个不同钩子/构图候选（输出 `-1.png … -N.png`）|
 | `--diverse-layouts` | 关 | 配合 `--variants N`（N>1）：让各候选尽量用不同版式 pattern，便于横向对比构图 |
+| `--no-title` | 关 | 不在封面图上渲染主标题、强制全幅图；保留文章具象画面，允许道具真实数字与可选 `--subtitle` |
+| `--essay` | 关 | 感悟模式：强制 `register=感悟`，无文字纯情绪意象图 |
 | `--model <id>` | `deepseek-v4-flash` | 艺术指导模型（也可用 `GEN_COVER_MODEL` 环境变量）|
 | `--effort low\|high\|max` | `high` | 推理强度（仅 deepseek 生效，映射为 `reasoning_effort`）|
 | `--no-qa` / `--qa-retries N` | QA 开 / `2` | 中文标题渲染质检（默认开，糊字自动重出）|

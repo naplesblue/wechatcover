@@ -25,6 +25,8 @@
  *     [--variants N]                               # 一次出 N 个不同钩子/构图候选（默认 1）
  *                                                  # N>1 时输出 {out}-1.png … {out}-N.png
  *     [--diverse-layouts]                          # N>1 时让各候选尽量用不同版式 pattern（默认按内容自动选）
+ *     [--no-title]                                 # 不在封面图上渲染主标题（强制全幅图；保留文章具象画面，允许道具真实数字与可选 subtitle）
+ *     [--essay]                                    # 感悟模式：强制 register=感悟，无文字纯情绪意象图
  *     [--no-qa]                                    # 关闭中文标题渲染质检（默认开）
  *     [--qa-retries N]                             # 糊字时自动重出次数，默认 2
  *     [--provider openai|qwen]                     # 出图后端，默认 openai（也可 IMAGE_PROVIDER）
@@ -90,6 +92,9 @@ const imageProvider = typeof arg('provider') === 'string' ? arg('provider') : nu
 const diverseLayouts = args.includes('--diverse-layouts');
 // 感悟模式：手动强制 register=感悟（无文字、纯情绪意象图，适合散文/随笔/感悟）
 const essayMode = args.includes('--essay');
+// 无封面标题：不改变语域与具象画面，只去掉封面主标题并强制走全幅图（允许道具自带真实数字与可选 subtitle）
+const noTitleMode = args.includes('--no-title');
+const forceNoTitle = noTitleMode || essayMode;
 // 预设可选段的强制开关：--optional 白猫=on,彩蛋=off（不传 = 按预设里的概率抽签）
 let optionalOverrides;
 try { optionalOverrides = parseOverrides(arg('optional')); } catch (err) { console.error(`[ERROR] ${err.message}`); process.exit(1); }
@@ -146,6 +151,8 @@ if (finalSubtitle) {
   console.error(`[INFO] subtitle: (无，不渲染)`);
 }
 if (withCharacter) console.error(`[INFO] IP 角色: 启用`);
+if (essayMode) console.error(`[INFO] 感悟模式: 启用（register=感悟，纯意象无文字）`);
+else if (noTitleMode) console.error(`[INFO] 无封面标题: 启用（仅出全幅图，不渲染主标题）`);
 
 // ── 加载 skill 文档 ──
 if (!fs.existsSync(brandSystemPath)) {
@@ -196,7 +203,7 @@ const subtitleJsonLine = finalSubtitle
 
 // 带 IP 才追加 CHARACTER 指令；不带 IP 时 brand_system 的 IP 段已被移除，无需任何说明
 const characterExtra = withCharacter
-  ? `\n9. **必须**在 image_prompt 的 SUBJECT 段后追加 CHARACTER 段（参考 art_director.md「角色启用条款」与 brand_system.md「IP 角色规范」），让 IP 角色与画面互动${ipImage ? `\n   ⚠️ 本次会把 IP 角色**参考图**一并喂给图像模型（edits 融合）。**参考图是角色长相的唯一依据**：CHARACTER 段只写"the mascot shown in the reference image"，用 brand_system 给的**最小身份**点明它本质是什么（如 a chili-pepper mascot），然后**只描述它的全身姿态 / 朝向 / 动作 / 表情 / 互动**。\n   ⚠️ **姿态必须写全身**（坐 / 蹲 / 趴 / 倚靠 / 侧身 / 背对 / 前倾…）+ 身体朝向，不能只写手在干什么——只写手臂时图像模型会默认「竖直站立正面朝人」，那正好等于参考图姿势，成图就像把参考图原样贴上去。**参考图只定长相，不定姿势**，换姿势是允许且鼓励的。\n   **硬禁**：CHARACTER 段不得出现任何参考图里没有的外观词——不要写衣服 / 帽子 / 贝雷帽 / 马甲 / 围巾 / 配饰 / 五官等任何外形描述（"keep the reference's exact look, do not add anything not in the reference"）。外形 100% 交给参考图，文字只管它"在做什么、什么情绪"。更不要把它画成人。
+  ? `\n9. **必须**在 image_prompt 的 SUBJECT 段后追加 CHARACTER 段（参考 art_director.md「角色启用条款」与 brand_system.md「IP 角色规范」），让 IP 角色与画面互动${ipImage ? `\n   ⚠️ 本次会把 IP 角色**参考图**一并喂给图像模型（edits 融合）。**参考图是角色长相的唯一依据**：CHARACTER 段只写"the mascot shown in the reference image"，用 brand_system 给的**最小身份**点明它本质是什么（如 a chili-pepper mascot），然后**只描述它的全身姿态 / 朝向 / 动作 / 表情 / 互动**。\n   ⚠️ **姿态必须写全身**（坐在边缘 / 趴着 / 倚靠 / 侧身 / 背对 / 前倾 / 探头 / 跨步…）+ 身体朝向，不能只写手在干什么——只写手臂时图像模型会默认「竖直站立正面朝人」，那正好等于参考图姿势，成图就像把参考图原样贴上去。**参考图只定长相，不定姿势**，换姿势是允许且鼓励的；但若预设角色是简笔细线四肢，**严禁**写跪姿/膝盖/脚掌/精细捏取等拟人人体力学词，保持简笔互动。\n   **硬禁**：CHARACTER 段不得出现任何参考图里没有的外观词——不要写衣服 / 帽子 / 贝雷帽 / 马甲 / 围巾 / 配饰 / 五官等任何外形描述（"keep the reference's exact look, do not add anything not in the reference"）。外形 100% 交给参考图，文字只管它"在做什么、什么情绪"。更不要把它画成人。
    **颜色唯一例外**：若 brand_system 的「钦定配色」给了固定颜色句，CHARACTER 段**必须原样包含**那句；除这句外仍禁止出现任何其他颜色词。没有钦定配色时颜色也一律不写。` : ''}`
   : '';
 
@@ -213,7 +220,7 @@ const candidateSchema = `{
   "title_text": "封面显示的主标题（中文 6-10 字，是 hook 的视觉化版本）",
 ${subtitleJsonLine}
   "layout": {
-    "pattern": "Step 2.5 的版式名（左字右图 / 右字左图 / 字压图 / 上图下字 / 上字下图 / 全幅图 之一；情绪 / 感悟语域必须用 全幅图）",
+    "pattern": "Step 2.5 的版式名（左字右图 / 右字左图 / 字压图 / 上图下字 / 上字下图 / 全幅图 之一；情绪 / 感悟语域或开启 --no-title 时必须用 全幅图）",
     "focal_point": "视线第一落点，单格（如 C-M）",
     "title": { "zone": "标题占区（如 L-T..L-B）", "align": "left|center|right", "weight": "dominant|secondary" }（全幅图时整个 title 写 null）,
     "elements": [ { "what": "具名物体", "zone": "落区（如 C-T..C-B）", "role": "focal|support" } ],
@@ -231,7 +238,17 @@ const outputSpec = variants === 1
 
 const variantsNote = variants === 1
   ? ''
-  : `\n10. ${variants} 个候选必须是**真正不同的创意角度**（不同钩子、或同钩子下不同视觉切入），不要只是措辞微调${diverseLayouts ? `\n11. ${variants} 个候选请尽量采用**不同的版式 pattern**（从 playbook 里选不同项：左字右图 / 右字左图 / 字压图 / 上图下字 / 上字下图），便于横向对比构图` : ''}`;
+  : `\n10. ${variants} 个候选必须是**真正不同的创意角度**（不同钩子、或同钩子下不同视觉切入），不要只是措辞微调${diverseLayouts
+    ? (forceNoTitle
+      ? `\n11. ${variants} 个候选均采用「全幅图」版式（title 写 null），但请在**构图景别、主体落位结构与视觉隐喻**上明显区分（如主体特写 / 左右对比场景 / 纵深全景等），便于横向对比构图`
+      : `\n11. ${variants} 个候选请尽量采用**不同的版式 pattern**（从 playbook 里选不同项：左字右图 / 右字左图 / 字压图 / 上图下字 / 上字下图），便于横向对比构图`)
+    : ''}`;
+
+const modeDirective = essayMode
+  ? '\n**⚠️ 用户已手动选定 register = 感悟**：跳过 Step 0 的自动语域判断，直接按 **感悟** 语域走——`hook` 字段填 3-5 个情绪关键词（非钩子非数字）；画面是**自由意象、与文章具体物件解绑**的纯氛围图；**无文字**。\n'
+  : (noTitleMode
+    ? '\n**⚠️ 用户已开启「无封面标题（--no-title）」**：正常按 Step 0 判断语域（信息类依然围绕文章核心论点、具体物件与真实隐喻设计画面，**不要**退化成与文章解绑的感悟空镜），但**封面图上不渲染主标题**——layout 必须用「全幅图」、`title` 写 `null`、主体组团居中铺开（绝不预留空标题区）；image_prompt 的 TEXT IN IMAGE 明确声明 **Render NO main title / headline / slogan typography on the cover**（画面物理道具可自然带文章中的真实数字/标识，角落小字仍按 subtitle_text 要求处理）。\n'
+    : '');
 
 const userPrompt = `请为这篇文章设计封面：
 
@@ -242,14 +259,14 @@ ${cs.title}
 ${cs.body || ''}
 
 按 art_director.md 的流程（Step 0 设计判断 → 找钩子 → 设计画面 → 定版式 → 写完整 prompt），${outputSpec}
-${essayMode ? '\n**⚠️ 用户已手动选定 register = 感悟**：跳过 Step 0 的自动语域判断，直接按 **感悟** 语域走——`hook` 字段填 3-5 个情绪关键词（非钩子非数字）；画面是**自由意象、与文章具体物件解绑**的纯氛围图；**无文字**。\n' : ''}
+${modeDirective}
 关键要求：
 1. **先做 Step 0**：判断 register（信息 / 情绪）与 design_intent，后面手法服从它——信息类才追数字钩；情绪类走氛围意象、克制，**不要硬塞数字或大字直给**
 2. 钩子与画面按 register 选手法（信息类=具体物体+可猜主题；情绪类=暗示情绪、可抽象、忌写实直述）
-3. 必须先按 Step 2.5 给出 layout：先想视觉层级再从 playbook 选 pattern，标注各元素落格、留白格、密度；标题区与焦点不抢同一格。**情绪 / 感悟语域图上不放标题，pattern 必须用「全幅图」、title 写 null、主体组团占画面中部**，不要给不存在的标题留出空白区。image_prompt 的 COMPOSITION 段由 layout 翻译而来，体现 CANVAS UNITY（无飞地、无死区）
+3. 必须先按 Step 2.5 给出 layout：先想视觉层级再从 playbook 选 pattern，标注各元素落格、留白格、密度；标题区与焦点不抢同一格。**情绪 / 感悟语域或开启 --no-title 时图上不放标题，pattern 必须用「全幅图」、title 写 null、主体组团占画面中部**，不要给不存在的标题留出空白区。image_prompt 的 COMPOSITION 段由 layout 翻译而来，体现 CANVAS UNITY（无飞地、无死区）
 4. image_prompt 的 STYLE 段照搬 brand_system 的「技法与质感」（按风格，不要默认 ink/水彩）；色板段显式列 hex + 占比
 5. image_prompt 的 NEGATIVE = 通用 AI 俗套黑名单 + 禁真品牌 logo + **禁编造数据**（图上的数字/比例/版本号只能用文章真有的，没真数就用非数字的"数据感"，不要凭空造 92%/8x 之类）+ brand_system 的「风格专属 anti-slop」（照搬）
-6. title_text 始终输出（作文章标题用）；但**情绪语域**时 image_prompt 的 TEXT IN IMAGE **不在图上渲染标题**（纯氛围图，标题交给文章标题），仅**信息语域**才在图上渲染大标题
+6. title_text 始终输出（作文章标题用）；但**情绪 / 感悟语域或开启 --no-title** 时 image_prompt 的 TEXT IN IMAGE **不在图上渲染主标题**（标题交给文章标题），仅**常规信息语域（未开 --no-title）**才在图上渲染大标题
 7. ${subtitleNote}
 8. 只输出 JSON，不要 markdown 代码块标记，不要解释${characterExtra}${variantsNote}`;
 
@@ -316,7 +333,7 @@ for (let attempt = 0; ; attempt++) {
 
   // image_prompt 缺失/过短（多为输出截断）+ 版式坐标硬错 → 都走重试
   const promptBad = candidates.map((c, i) => (!c.image_prompt || c.image_prompt.length < 1500) ? i : -1).filter((i) => i >= 0);
-  const errsPerCand = candidates.map(layoutErrors);
+  const errsPerCand = candidates.map((c) => layoutErrors(c, { noTitle: forceNoTitle }));
   const layoutBad = errsPerCand.map((e, i) => (e.length ? i : -1)).filter((i) => i >= 0);
   // IP 角色护栏：钦定句漏抄 → 代码就地补回；禁词 / 缺 CHARACTER 段 → 重出
   const guard = guardCandidates(candidates, characterRules);
@@ -401,12 +418,14 @@ for (const [i, c] of candidates.entries()) {
   console.error(`版式:      ${c.layout?.pattern || '—'} · ${c.layout?.density || '—'} · 焦点 ${c.layout?.focal_point || '—'}`);
   console.error(`prompt:    ${c.image_prompt.length} 字符`);
 
-  fs.writeFileSync(metaPath, JSON.stringify({ ...c, sourceSlug: cs.sourceSlug, optional_blocks: optional.decisions }, null, 2), 'utf-8');
+  const candNoTitle = forceNoTitle || noTitleRegister(c.register);
+  const metaObj = { ...c, no_title: candNoTitle, sourceSlug: cs.sourceSlug, optional_blocks: optional.decisions };
+  fs.writeFileSync(metaPath, JSON.stringify(metaObj, null, 2), 'utf-8');
 
   if (wireframe) {
     const htmlPath = outPath.replace(/\.png$/i, '.wireframe.html');
     const promptPath = outPath.replace(/\.png$/i, '.prompt.txt');
-    fs.writeFileSync(htmlPath, renderWireframe(c), 'utf-8');
+    fs.writeFileSync(htmlPath, renderWireframe(metaObj), 'utf-8');
     fs.writeFileSync(promptPath, c.image_prompt, 'utf-8');
     wireframes.push({ htmlPath, promptPath, outPath });
     console.error(`版式线框:  ${htmlPath}`);
@@ -435,10 +454,9 @@ for (const [i, c] of candidates.entries()) {
     process.exit(1);
   }
 
-  // 情绪 / 感悟 语域的封面不渲染标题（纯氛围图），没有标题可校验 → 跳过 QA
-  const moodNoText = noTitleRegister(c.register);
-  // 中文标题 QA + 自动重出（默认开；--no-qa 关闭；情绪图无标题时跳过）
-  if (qaEnabled && !moodNoText) {
+  // 情绪 / 感悟 语域或开启 --no-title 的封面不渲染主标题，没有标题可校验 → 跳过 QA
+  // 中文标题 QA + 自动重出（默认开；--no-qa 关闭；无标题图时跳过）
+  if (qaEnabled && !candNoTitle) {
     for (let attempt = 0; ; attempt++) {
       const qa = await verifyTitle(outPath, c.title_text);
       if (qa.skipped) { console.error(`[QA] 跳过（${qa.error}）`); break; }

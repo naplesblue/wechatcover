@@ -1048,6 +1048,47 @@
     padding: 24px 12px;
     background: #FFF;
   }
+
+  /* 微信深色模式模拟预览（仅视觉模拟，不影响导出 HTML） */
+  .phone-mockup.phone-dark {
+    background: #191919;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .phone-mockup.phone-dark .phone-status-bar,
+  .phone-mockup.phone-dark .phone-wechat-nav {
+    background: #191919;
+    color: #E5E5E5;
+  }
+  .phone-mockup.phone-dark .phone-battery {
+    border-color: #E5E5E5;
+  }
+  .phone-mockup.phone-dark .phone-wechat-nav {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+  }
+  .phone-mockup.phone-dark .phone-content {
+    background: #191919;
+    color: #E5E5E5;
+    color-scheme: dark;
+  }
+  .phone-mockup.phone-dark .phone-content::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .phone-mockup.phone-dark .phone-content > * {
+    filter: invert(0.9) hue-rotate(180deg);
+  }
+  .phone-mockup.phone-dark .phone-content > * img {
+    filter: invert(1) hue-rotate(180deg);
+  }
+  .phone-mockup.phone-dark .phone-wechat-footer {
+    background: #202020;
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+  .phone-mockup.phone-dark .author-name {
+    color: #E5E5E5;
+  }
+  .phone-mockup.phone-dark .icon-item {
+    color: rgba(229, 229, 229, 0.72);
+  }
   
   @media (max-width: 768px) { 
     .modal-body { flex-direction: column; } 
@@ -1376,6 +1417,14 @@
           </label>
         </div>
 
+        <div class="essay-toggle">
+          <label>
+            <input type="checkbox" id="noTitleMode">
+            <span>封面不写标题（纯全幅图 · 保留文章具象画面，允许道具数字）</span>
+          </label>
+          <p class="char-hint" id="noTitleHint" hidden>感悟模式已默认不写标题。</p>
+        </div>
+
         <!-- IP 角色开关：仅当扫到 private/ip/ 有参考图时显示（由 loadIpImages 控制） -->
         <div class="essay-toggle" id="charField" hidden>
           <label>
@@ -1534,6 +1583,7 @@
     </span>
     <span class="status-msg" id="copyStatus" style="margin-left: 10px;"></span>
     <span style="flex:1"></span>
+    <button class="ghost" id="previewDarkToggle" title="仅模拟微信深色模式预览效果，不影响复制的 HTML" aria-pressed="false">深色预览</button>
     <button id="copyHtml">
       <svg class="icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
       复制富文本格式
@@ -1663,6 +1713,14 @@ function syncKeyInputs() {
   $('imgKey').placeholder = KEY_LABEL[inm] + ' Key（sk-…）';
 }
 
+let savedNoTitle = false;
+function updateNoTitleState() {
+  const essayOn = $('essayMode').checked;
+  const el = $('noTitleMode');
+  el.disabled = essayOn;
+  el.checked = essayOn ? true : savedNoTitle;
+  $('noTitleHint').hidden = !essayOn;
+}
 function loadSettings() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(SK) || '{}'); } catch {}
@@ -1670,6 +1728,8 @@ function loadSettings() {
   if (s.artProvider) $('artProvider').value = s.artProvider;
   if (s.provider) $('provider').value = s.provider;
   if (typeof s.essayMode === 'boolean') $('essayMode').checked = s.essayMode;
+  if (typeof s.noTitleMode === 'boolean') savedNoTitle = s.noTitleMode;
+  updateNoTitleState();
   populateArtModels(s.artModel);
   populateImageModels(s.imageModel);
   syncKeyInputs();
@@ -1682,6 +1742,7 @@ function saveSettings() {
     provider: $('provider').value,
     imageModel: $('imageModel').value,
     essayMode: $('essayMode').checked,
+    noTitleMode: savedNoTitle,
     preset: $('preset').value,
     withCharacter: $('withCharacter').checked,
     ipImage: $('ipImage').value,
@@ -1901,12 +1962,13 @@ async function renderFromLayout(index, btn) {
         image_prompt: c.image_prompt,
         title_text: c.title_text,
         register: c.register,
+        no_title: !!c.no_title,
         provider: $('provider').value,
         imageModel: $('imageModel').value,
         keys: { ...keysStore },
         ipImage: lastIpImage,   // 带上先看构图时的参考图，延续 IP 画风
       });
-      covers.push({ url: data.url, file: data.file, qa: data.qa, register: c.register, hook: c.hook, visual_concept: c.visual_concept, title_text: c.title_text, image_prompt: c.image_prompt });
+      covers.push({ url: data.url, file: data.file, qa: data.qa, register: c.register, no_title: !!c.no_title, hook: c.hook, visual_concept: c.visual_concept, title_text: c.title_text, image_prompt: c.image_prompt });
     }
     stopStepLoader();
     renderCovers(covers);
@@ -1945,6 +2007,7 @@ async function previewLayout() {
       keys: { ...keysStore },
       diverseLayouts: true,   // 探索阶段恒为多样，便于横向对比构图
       essay: $('essayMode').checked,
+      noTitle: !$('essayMode').checked && $('noTitleMode').checked,
       withCharacter: $('withCharacter').checked,
       ipImage: $('ipImage').value,
       previewOnly: true,
@@ -2045,6 +2108,7 @@ async function generate() {
       imageModel: $('imageModel').value,
       keys: { ...keysStore },
       essay: $('essayMode').checked,
+      noTitle: !$('essayMode').checked && $('noTitleMode').checked,
       withCharacter: $('withCharacter').checked,
       ipImage: $('ipImage').value,
     });
@@ -2160,6 +2224,14 @@ $('wechatBtn').addEventListener('click', openWechat);
 bindScrollSync($('wechatSrc'), $('wechatPreview'));  // 排版工作台左右滚动联动
 $('wechatClose').addEventListener('click', closeWechat);
 $('wechatSrc').addEventListener('input', scheduleRender);
+$('previewDarkToggle').addEventListener('click', () => {
+  const phone = $('wechatModal').querySelector('.phone-mockup');
+  if (!phone) return;
+  const isDark = phone.classList.toggle('phone-dark');
+  const btn = $('previewDarkToggle');
+  btn.textContent = isDark ? '浅色预览' : '深色预览';
+  btn.setAttribute('aria-pressed', String(isDark));
+});
 $('themeToggle').addEventListener('click', toggleTheme);
 
 document.addEventListener('keydown', (e) => {
@@ -2197,6 +2269,7 @@ async function reroll(index, btn) {
       image_prompt: cover.image_prompt,
       title_text: cover.title_text,
       register: cover.register,
+      no_title: !!cover.no_title,
       provider: $('provider').value,
       imageModel: $('imageModel').value,
       keys: { ...keysStore },
@@ -2222,9 +2295,10 @@ $('copyHtml').addEventListener('click', async () => {
   if (!lastHtml) { $('copyStatus').textContent = '还没有可复制的内容'; return; }
   const st = $('copyStatus');
   try {
+    const plainText = $('wechatPreview').innerText || '';
     await navigator.clipboard.write([new ClipboardItem({
       'text/html': new Blob([lastHtml], { type: 'text/html' }),
-      'text/plain': new Blob([lastHtml], { type: 'text/plain' }),
+      'text/plain': new Blob([plainText], { type: 'text/plain' }),
     })]);
     st.textContent = '✓ 已成功复制到剪贴板，可直接粘入微信编辑器';
     st.className = 'status-msg success show';
@@ -2264,7 +2338,8 @@ $('artProvider').addEventListener('change', () => { populateArtModels(); syncKey
 $('provider').addEventListener('change', () => { populateImageModels(); syncKeyInputs(); saveSettings(); });
 $('artModel').addEventListener('change', saveSettings);
 $('imageModel').addEventListener('change', saveSettings);
-$('essayMode').addEventListener('change', saveSettings);
+$('essayMode').addEventListener('change', () => { updateNoTitleState(); saveSettings(); });
+$('noTitleMode').addEventListener('change', () => { savedNoTitle = $('noTitleMode').checked; saveSettings(); });
 $('preset').addEventListener('change', saveSettings);
 $('withCharacter').addEventListener('change', () => { updateCharState(); saveSettings(); });
 $('ipImage').addEventListener('change', saveSettings);

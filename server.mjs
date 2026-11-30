@@ -133,7 +133,7 @@ function resolveIpImage(name) {
 
 // 跑 gen_cover.mjs，返回生成的图片绝对路径数组
 // env: 页面填的 key/模型 env 注入（覆盖 .env；仅传 spawn 的 env，不进命令行，不落日志）
-function runGenCover({ mdFile, preset, withCharacter, subtitle, variants, outBase, provider, artModel, env, previewOnly, diverseLayouts, essay, ipImagePath }) {
+function runGenCover({ mdFile, preset, withCharacter, subtitle, variants, outBase, provider, artModel, env, previewOnly, diverseLayouts, essay, noTitle, ipImagePath }) {
   return new Promise((resolve, reject) => {
     const a = ['gen_cover.mjs', '--from-text', mdFile, '--out', outBase, '--brand-system', brandSystemPath(preset), '--force'];
     if (ipImagePath) a.push('--ip-image', ipImagePath);  // 参考图融合（隐含开启角色）
@@ -144,6 +144,7 @@ function runGenCover({ mdFile, preset, withCharacter, subtitle, variants, outBas
     if (artModel) a.push('--model', artModel);
     if (diverseLayouts) a.push('--diverse-layouts');  // 多方案时各候选尽量用不同版式
     if (essay) a.push('--essay');                      // 感悟模式：强制 register=感悟，无文字纯意象
+    if (noTitle) a.push('--no-title');                 // 无封面标题：保留具象画面，仅去主标题走全幅图
     if (previewOnly) a.push('--preview');  // 只出提示词、不调生图
     const ps = spawn('node', a, { cwd: ROOT, env: { ...process.env, ...(env || {}) } });
     let out = '', err = '';
@@ -251,14 +252,14 @@ const server = http.createServer(async (req, res) => {
       fs.writeFileSync(mdFile, markdown, 'utf-8');
       const outBase = path.join(WEB_DIR, `${ts}.png`);
       const v = Math.max(1, Math.min(4, parseInt(variants, 10) || 1));
-      const paths = await runGenCover({ mdFile, preset, withCharacter: !!withCharacter, subtitle, variants: v, outBase, provider, artModel, env, previewOnly, diverseLayouts: !!body.diverseLayouts, essay: !!body.essay, ipImagePath });
+      const paths = await runGenCover({ mdFile, preset, withCharacter: !!withCharacter, subtitle, variants: v, outBase, provider, artModel, env, previewOnly, diverseLayouts: !!body.diverseLayouts, essay: !!body.essay, noTitle: !!body.noTitle, ipImagePath });
 
       // 只出提示词：paths 是 meta 文件路径，读出 prompt 返回（不出图）
       if (previewOnly) {
         const prompts = paths.map((mp) => {
           let m = {};
           try { m = JSON.parse(fs.readFileSync(mp, 'utf-8')); } catch {}
-          return { register: m.register || '', no_title: noTitleRegister(m.register), design_intent: m.design_intent || '', hook: m.hook || '', visual_concept: m.visual_concept || '', title_text: m.title_text || '', subtitle_text: m.subtitle_text || '', image_prompt: m.image_prompt || '', layout: m.layout || null };
+          return { register: m.register || '', no_title: Boolean(m.no_title || body.noTitle || body.essay || noTitleRegister(m.register)), design_intent: m.design_intent || '', hook: m.hook || '', visual_concept: m.visual_concept || '', title_text: m.title_text || '', subtitle_text: m.subtitle_text || '', image_prompt: m.image_prompt || '', layout: m.layout || null };
         });
         return sendJson(res, 200, { prompts });
       }
@@ -267,7 +268,7 @@ const server = http.createServer(async (req, res) => {
         const base = path.basename(p);
         let meta = {};
         try { meta = JSON.parse(fs.readFileSync(p.replace(/\.png$/i, '.meta.json'), 'utf-8')); } catch {}
-        return { url: `/cover?f=${encodeURIComponent(base)}`, file: base, register: meta.register || '', no_title: noTitleRegister(meta.register), design_intent: meta.design_intent || '', hook: meta.hook || '', visual_concept: meta.visual_concept || '', title_text: meta.title_text || '', image_prompt: meta.image_prompt || '' };
+        return { url: `/cover?f=${encodeURIComponent(base)}`, file: base, register: meta.register || '', no_title: Boolean(meta.no_title || body.noTitle || body.essay || noTitleRegister(meta.register)), design_intent: meta.design_intent || '', hook: meta.hook || '', visual_concept: meta.visual_concept || '', title_text: meta.title_text || '', image_prompt: meta.image_prompt || '' };
       });
       return sendJson(res, 200, { covers });
     }
@@ -285,9 +286,9 @@ const server = http.createServer(async (req, res) => {
       fs.writeFileSync(promptFile, prompt, 'utf-8');
       const outBase = path.join(WEB_DIR, `${ts}.png`);
       const p = await runRender({ promptFile, outBase, provider, env, ipImagePath });
-      // 标题 QA + 自动重出（与 gen_cover 同一套 verifyTitle）；情绪/感悟语域不画标题 → 跳过
+      // 标题 QA + 自动重出（与 gen_cover 同一套 verifyTitle）；情绪/感悟语域或无标题开关不画标题 → 跳过
       const title = typeof body.title_text === 'string' ? body.title_text.trim() : '';
-      const moodNoText = noTitleRegister(body.register);
+      const moodNoText = Boolean(body.no_title) || noTitleRegister(body.register);
       let qa = null;
       if (title && !moodNoText) {
         for (let attempt = 0; ; attempt++) {
