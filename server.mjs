@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import './lib/env.mjs';  // 加载 .env 到 process.env（供 /keys-status 判断 .env 里有没有 key）
-import { verifyTitle } from './lib/qa.mjs';
+import { verifyCover } from './lib/qa.mjs';
 import { noTitleRegister } from './lib/register.mjs';
 // 注意：排版导出用的 lib/wechat_render.mjs 依赖 markdown-it + juice，
 // 这里**懒加载**——这样封面那条路（gen_cover，零依赖）即使没 npm install 也能用，
@@ -268,7 +268,7 @@ const server = http.createServer(async (req, res) => {
         const base = path.basename(p);
         let meta = {};
         try { meta = JSON.parse(fs.readFileSync(p.replace(/\.png$/i, '.meta.json'), 'utf-8')); } catch {}
-        return { url: `/cover?f=${encodeURIComponent(base)}`, file: base, register: meta.register || '', no_title: Boolean(meta.no_title || body.noTitle || body.essay || noTitleRegister(meta.register)), design_intent: meta.design_intent || '', hook: meta.hook || '', visual_concept: meta.visual_concept || '', title_text: meta.title_text || '', image_prompt: meta.image_prompt || '' };
+        return { url: `/cover?f=${encodeURIComponent(base)}`, file: base, qa: meta.qa || null, register: meta.register || '', no_title: Boolean(meta.no_title || body.noTitle || body.essay || noTitleRegister(meta.register)), design_intent: meta.design_intent || '', hook: meta.hook || '', visual_concept: meta.visual_concept || '', title_text: meta.title_text || '', image_prompt: meta.image_prompt || '' };
       });
       return sendJson(res, 200, { covers });
     }
@@ -286,20 +286,25 @@ const server = http.createServer(async (req, res) => {
       fs.writeFileSync(promptFile, prompt, 'utf-8');
       const outBase = path.join(WEB_DIR, `${ts}.png`);
       const p = await runRender({ promptFile, outBase, provider, env, ipImagePath });
-      // 标题 QA + 自动重出（与 gen_cover 同一套 verifyTitle）；情绪/感悟语域或无标题开关不画标题 → 跳过
+      // 出图后自动视觉质检（画面肢体/结构异常必检；有标题封面同步盲读中文标题）+ 自动重出
       const title = typeof body.title_text === 'string' ? body.title_text.trim() : '';
       const moodNoText = Boolean(body.no_title) || noTitleRegister(body.register);
+      const checkTitle = Boolean(title && !moodNoText);
       let qa = null;
-      if (title && !moodNoText) {
-        for (let attempt = 0; ; attempt++) {
-          qa = await verifyTitle(p, title, { apiKey: env.OPENAI_API_KEY });
-          if (qa.skipped) { console.error(`[QA] 跳过（${qa.error}）`); break; }
-          if (qa.ok) { console.error('[QA] ✓ 标题渲染正确'); break; }
-          console.error(`[QA] ✗ 标题可能有问题: ${qa.issues || '—'}`);
-          if (attempt >= RENDER_QA_RETRIES) { console.error(`[QA] 已达重试上限(${RENDER_QA_RETRIES})，保留当前图`); break; }
-          console.error(`[QA] 自动重出 (${attempt + 1}/${RENDER_QA_RETRIES})...`);
-          await runRender({ promptFile, outBase, provider, env, ipImagePath });
-        }
+      for (let attempt = 0; ; attempt++) {
+        qa = await verifyCover(p, {
+          expectedTitle: checkTitle ? title : '',
+          checkTitle,
+          checkVisual: true,
+          arkKey: env.ARK_API_KEY,
+          apiKey: env.OPENAI_API_KEY,
+        });
+        if (qa.skipped) { console.error(`[QA] 跳过（${qa.error}）`); break; }
+        if (qa.ok) { console.error(`[QA] ✓ 质检通过（${checkTitle ? '标题 + 画面/肢体正常' : '画面/肢体正常'}）`); break; }
+        console.error(`[QA] ✗ 质检未通过: ${qa.issues || '—'}`);
+        if (attempt >= RENDER_QA_RETRIES) { console.error(`[QA] 已达重试上限(${RENDER_QA_RETRIES})，保留当前图`); break; }
+        console.error(`[QA] 自动重出 (${attempt + 1}/${RENDER_QA_RETRIES})...`);
+        await runRender({ promptFile, outBase, provider, env, ipImagePath });
       }
       const base = path.basename(p);
       return sendJson(res, 200, { url: `/cover?f=${encodeURIComponent(base)}`, file: base, qa });

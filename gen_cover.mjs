@@ -44,7 +44,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import './lib/env.mjs';
 import { callLLM, safeParseJSON } from './lib/llm.mjs';
-import { verifyTitle } from './lib/qa.mjs';
+import { verifyCover } from './lib/qa.mjs';
 import { renderWireframe } from './lib/wireframe.mjs';
 import { parseCharacterRules, guardCandidates } from './lib/character_guard.mjs';
 import { layoutErrors } from './lib/layout_check.mjs';
@@ -454,17 +454,31 @@ for (const [i, c] of candidates.entries()) {
     process.exit(1);
   }
 
-  // 情绪 / 感悟 语域或开启 --no-title 的封面不渲染主标题，没有标题可校验 → 跳过 QA
-  // 中文标题 QA + 自动重出（默认开；--no-qa 关闭；无标题图时跳过）
-  if (qaEnabled && !candNoTitle) {
+  // 出图后自动视觉质检（画面肢体/结构异常必检；常规带标题封面同步盲读中文标题）+ 自动重出
+  // 默认开；--no-qa 关闭。确保出现多腿/多手/崩坏/糊字时先自动重出再继续，不等全部跑完才发现。
+  if (qaEnabled) {
+    const checkTitle = !candNoTitle && !!c.title_text;
+    let lastQa = null;
     for (let attempt = 0; ; attempt++) {
-      const qa = await verifyTitle(outPath, c.title_text);
+      const qa = await verifyCover(outPath, {
+        expectedTitle: checkTitle ? c.title_text : '',
+        checkTitle,
+        checkVisual: true,
+      });
+      lastQa = qa;
       if (qa.skipped) { console.error(`[QA] 跳过（${qa.error}）`); break; }
-      if (qa.ok) { console.error(`[QA] ✓ 标题渲染正确`); break; }
-      console.error(`[QA] ✗ 标题可能有问题: ${qa.issues || '—'}（看到: ${qa.foundText || '—'}）`);
+      if (qa.ok) {
+        console.error(`[QA] ✓ 质检通过（${checkTitle ? '标题 + 画面/肢体正常' : '画面/肢体正常'}）`);
+        break;
+      }
+      console.error(`[QA] ✗ 质检未通过: ${qa.issues || '—'}`);
       if (attempt >= qaRetries) { console.error(`[QA] 已达重试上限(${qaRetries})，保留当前图`); break; }
       console.error(`[QA] 自动重出 (${attempt + 1}/${qaRetries})...`);
       try { renderOnce(); } catch (e) { console.error(`[QA] 重出失败: ${e.message}`); break; }
+    }
+    if (lastQa) {
+      metaObj.qa = lastQa;
+      fs.writeFileSync(metaPath, JSON.stringify(metaObj, null, 2), 'utf-8');
     }
   }
 

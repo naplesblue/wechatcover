@@ -313,6 +313,7 @@ CHARACTER 段：
    peeking over {物体} / seen from the side (profile) / seen from behind`
   并说明**身体朝向**（面向画面左/右、四分之三侧、背对观众）与**站位关系**
   （在物体的左侧/后方/上方，坐在下方边缘…）。若 IP 四肢是简笔细线，**只写大开大合的简笔互动**（指着、推、靠着、举/捧块状物、挥手），**不写**跪姿、压脚掌或捏镊子/拨微钮等精细手指动作（会诱发图像模型画出拟人粗腿和五指）。
+- **必须明确肢体数量边界**：任何角色**严格只有 2 条手臂、2 条腿（及 2 只鞋）**，在 NEGATIVE 中显式写出 `NO extra legs, NO extra shoes, NO extra arms, NO detached limbs`（防止跨步/前倾大动作下图像模型多画第 3 条腿或第 3 只鞋）。
 - 表情按文章调性选（curious / surprised / amused / focused 等）
 - 套用 brand_system「不能有的元素（角色启用时）」里列出的 character-specific NEGATIVE
 

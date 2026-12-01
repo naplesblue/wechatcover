@@ -1554,7 +1554,7 @@
             </div>
             <div class="loader-step" id="step4">
               <span class="step-bullet">4</span>
-              <span class="step-text">自动运行中文渲染质检与整备输出...</span>
+              <span class="step-text">自动运行画面肢体与中文渲染质检...</span>
             </div>
           </div>
         </div>
@@ -1973,8 +1973,8 @@ async function renderFromLayout(index, btn) {
     stopStepLoader();
     renderCovers(covers);
     if (lastLayouts.length > 1) $('backBar').hidden = false;  // 还有别的版式可换 → 显示返回按钮
-    const qaBad = covers.filter((x) => x.qa && !x.qa.ok && !x.qa.skipped).length;
-    statusEl.textContent = `已按构图出 ${covers.length} 张` + (qaBad ? `（其中 ${qaBad} 张自动重出后标题仍可能有渲染问题，请检查）` : '');
+    const qaBad = covers.filter((x) => x.qa && !x.qa.ok && !x.qa.skipped);
+    statusEl.textContent = `已按构图出 ${covers.length} 张` + (qaBad.length ? `（其中 ${qaBad.length} 张自动重出后仍检出异常：${qaBad.map((x) => x.qa.issues).filter(Boolean).join('；')}）` : '');
   } catch (err) {
     stopStepLoader();
     statusEl.textContent = '出图失败：' + err.message;
@@ -2116,7 +2116,8 @@ async function generate() {
     lastIpImage = ($('withCharacter').checked && !$('charField').hidden) ? $('ipImage').value : '';
 
     stopStepLoader();
-    statusEl.textContent = `成功生成 ${data.covers.length} 张`;
+    const genQaBad = data.covers.filter((x) => x.qa && !x.qa.ok && !x.qa.skipped);
+    statusEl.textContent = `成功生成 ${data.covers.length} 张` + (genQaBad.length ? `（自动重出后仍检出异常：${genQaBad.map((x) => x.qa.issues).filter(Boolean).join('；')}）` : '');
     renderCovers(data.covers);
   } catch (e) {
     stopStepLoader();
@@ -2281,7 +2282,7 @@ async function reroll(index, btn) {
     const dl = card.querySelector('a.btn-dl'); if (dl) { dl.href = data.url; dl.download = data.file; }
     const zoom = card.querySelector('.btn-zoom'); if (zoom) zoom.dataset.src = bust;
     statusEl.textContent = (data.qa && !data.qa.ok && !data.qa.skipped)
-      ? `已重出一张（同提示词），但标题仍可能有渲染问题：${data.qa.issues}`
+      ? `已重出一张（同提示词），但自动重出后仍检出异常：${data.qa.issues}`
       : '已重出一张（同提示词）';
   } catch (err) {
     statusEl.textContent = '重出失败：' + err.message;
