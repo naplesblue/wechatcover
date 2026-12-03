@@ -203,8 +203,8 @@ const subtitleJsonLine = finalSubtitle
 
 // 带 IP 才追加 CHARACTER 指令；不带 IP 时 brand_system 的 IP 段已被移除，无需任何说明
 const characterExtra = withCharacter
-  ? `\n9. **必须**在 image_prompt 的 SUBJECT 段后追加 CHARACTER 段（参考 art_director.md「角色启用条款」与 brand_system.md「IP 角色规范」），让 IP 角色与画面互动${ipImage ? `\n   ⚠️ 本次会把 IP 角色**参考图**一并喂给图像模型（edits 融合）。**参考图是角色长相的唯一依据**：CHARACTER 段只写"the mascot shown in the reference image"，用 brand_system 给的**最小身份**点明它本质是什么（如 a chili-pepper mascot），然后**只描述它的全身姿态 / 朝向 / 动作 / 表情 / 互动**。\n   ⚠️ **姿态必须写全身**（坐在边缘 / 趴着 / 倚靠 / 侧身 / 背对 / 前倾 / 探头 / 跨步…）+ 身体朝向，不能只写手在干什么——只写手臂时图像模型会默认「竖直站立正面朝人」，那正好等于参考图姿势，成图就像把参考图原样贴上去。**参考图只定长相，不定姿势**，换姿势是允许且鼓励的；但若预设角色是简笔细线四肢，**严禁**写跪姿/膝盖/脚掌/精细捏取等拟人人体力学词，保持简笔互动。\n   **硬禁**：CHARACTER 段不得出现任何参考图里没有的外观词——不要写衣服 / 帽子 / 贝雷帽 / 马甲 / 围巾 / 配饰 / 五官等任何外形描述（"keep the reference's exact look, do not add anything not in the reference"）。外形 100% 交给参考图，文字只管它"在做什么、什么情绪"。更不要把它画成人。
-   **颜色唯一例外**：若 brand_system 的「钦定配色」给了固定颜色句，CHARACTER 段**必须原样包含**那句；除这句外仍禁止出现任何其他颜色词。没有钦定配色时颜色也一律不写。` : ''}`
+  ? `\n9. **必须**在 image_prompt 的 SUBJECT 段后追加 CHARACTER 段（参考 art_director.md「角色启用条款」与 brand_system.md「IP 角色规范」），让 IP 角色与画面互动${ipImage ? `\n   ⚠️ 本次会把 IP 角色**参考图**一并喂给图像模型（edits 融合）。**参考图是角色长相与头身比的唯一依据**：CHARACTER 段先写"the mascot shown in the reference image"，用 brand_system 给的**最小身份**点明它是什么，再描述它的**全身姿态 / 朝向 / 动作 / 表情 / 互动**。\n   ⚠️ **姿态必须写全身**（坐在边缘 / 趴着 / 倚靠 / 侧身 / 背对 / 前倾 / 探头 / 跨步…）+ 身体朝向，不能只写手在干什么——只写手臂时图像模型会默认「竖直站立正面朝人」，那正好等于参考图姿势，成图就像把参考图原样贴上去。**参考图只定长相，不定姿势**，换姿势是允许且鼓励的；但若预设角色是简笔细线四肢，**严禁**写跪姿/膝盖/脚掌/精细捏取等拟人人体力学词，保持简笔互动。\n   **外观与穿搭边界**：头部、发型、五官、核心标识与头身比 100% 以参考图为准（"keep the reference's exact head, hair, face, and proportions"），严禁篡改核心特征。**仅当 brand_system 的「IP 角色规范」明确允许按场景换装时**，才按品牌主色板为角色指定一套契合本篇场景的简约服装（并显式说明替换参考图里的原有服装，不照搬参考图衣服）；若预设未声明允许换装，则仍禁止添加任何参考图里没有的衣服 / 帽子 / 围巾 / 配饰，也不要把非人形吉祥物画成人。
+   **颜色规则**：若 brand_system 的「钦定配色」给了固定锁定句，CHARACTER 段**必须原样包含**那句；若预设允许按场景换装，服装色须从品牌主色板里选 1–2 个干净纯色；其余固有部位颜色严禁擅自改动。` : ''}`
   : '';
 
 const subtitleNote = finalSubtitle
